@@ -5,7 +5,15 @@ import datetime as dt
 from pathlib import Path
 
 from . import publish
-from .common import check_storage, encode_video, link_or_copy, list_day, log, one_per_bucket, days_with_photos
+from .common import (
+    check_storage,
+    days_with_photos,
+    encode_video,
+    link_or_copy,
+    list_day,
+    log,
+    one_per_bucket,
+)
 from .config import Config
 
 

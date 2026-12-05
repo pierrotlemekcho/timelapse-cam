@@ -107,9 +107,20 @@ def link_or_copy(src: Path, dst: Path) -> None:
     os.replace(tmp, dst)
 
 
+# rtsp://utilisateur:motdepasse@machine  ->  rtsp://***@machine
+# Va jusqu'au dernier @ avant le premier / : un mot de passe peut contenir un @.
+_IDENTIFIANTS_RE = re.compile(r"(\w+://)[^/\s]+@")
+
+
+def masquer(texte: str) -> str:
+    """Retire l'utilisateur et le mot de passe des URL avant de les écrire dans les logs."""
+    return _IDENTIFIANTS_RE.sub(r"\1***@", texte)
+
+
 def run(cmd: list[str], timeout: int | None = None) -> subprocess.CompletedProcess:
-    log.debug("exécution : %s", " ".join(cmd))
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    log.debug("exécution : %s", masquer(" ".join(cmd)))
+    # check=False : un code de retour non nul n'est pas une exception, l'appelant le teste
+    return subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=timeout)
 
 
 def encode_video(cfg: Config, frames: list[Path], fps: int, out: Path) -> bool:

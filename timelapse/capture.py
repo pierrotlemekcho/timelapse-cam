@@ -11,7 +11,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from .common import StorageError, check_storage, link_or_copy, log, run
+from .common import StorageError, check_storage, link_or_copy, log, masquer, run
 from .config import Config
 
 
@@ -28,9 +28,9 @@ def grab(cfg: Config, target: Path) -> bool:
         tmp.unlink(missing_ok=True)
         return False
     if res.returncode != 0 or not tmp.exists() or tmp.stat().st_size == 0:
-        # on n'écrit jamais l'URL dans les logs : elle contient le mot de passe
+        # ffmpeg peut recopier l'URL dans son message : on masque le mot de passe
         lignes = res.stderr.strip().splitlines()
-        log.warning("caméra : échec de capture (%s)", lignes[-1] if lignes else "raison inconnue")
+        log.warning("caméra : échec de capture (%s)", masquer(lignes[-1]) if lignes else "raison inconnue")
         tmp.unlink(missing_ok=True)
         return False
     os.replace(tmp, target)

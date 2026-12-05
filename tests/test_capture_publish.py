@@ -109,3 +109,14 @@ def test_commande_etat(write_config, capsys):
 
 def test_commande_config_absente(tmp_path):
     assert main(["--config", str(tmp_path / "absent.ini"), "etat"]) == 2
+
+
+def test_mot_de_passe_masque_meme_en_mode_detaille(write_config, caplog):
+    # En mode -v (DEBUG), chaque commande ffmpeg est écrite dans les logs.
+    # L'URL de la caméra ne doit jamais y apparaître avec son mot de passe.
+    import logging
+    caplog.set_level(logging.DEBUG, logger="timelapse")
+    cfg = load(write_config(url="rtsp://pierre:secret@127.0.0.1:9/profile1"))
+    capture.capture_once(cfg)
+    assert "rtsp://***@127.0.0.1:9/profile1" in caplog.text
+    assert "secret" not in caplog.text

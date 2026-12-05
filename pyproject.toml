@@ -17,7 +17,7 @@ dependencies = []
 
 [project.optional-dependencies]
 # Outils pour développer : `pip install -e '.[dev]'`
-dev = ["pytest>=7"]
+dev = ["pytest>=7", "ruff"]
 
 [project.scripts]
 # Crée la commande `timelapse` qui appelle main() de timelapse/__main__.py

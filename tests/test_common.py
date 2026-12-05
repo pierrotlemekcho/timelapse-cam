@@ -8,11 +8,16 @@ from pathlib import Path
 
 import pytest
 
-from timelapse.common import (StorageError, check_storage, days_with_photos, link_or_copy,
-                              one_per_bucket, photo_time)
+from timelapse.common import (
+    StorageError,
+    check_storage,
+    days_with_photos,
+    link_or_copy,
+    one_per_bucket,
+    photo_time,
+)
 
 from .conftest import ajouter_photos
-
 
 # --- photo_time : lire l'heure dans le nom du fichier -------------------------
 
@@ -112,3 +117,12 @@ def test_link_or_copy_remplace_un_fichier_existant(tmp_path, jpg):
     link_or_copy(jpg, dst)
     assert dst.read_bytes() == jpg.read_bytes()
     assert not list(tmp_path.glob("*.part"))  # pas de fichier temporaire oublié
+
+
+# --- masquer : pas de mot de passe dans les logs -------------------------------
+
+def test_masquer_les_identifiants():
+    from timelapse.common import masquer
+    assert masquer("-i rtsp://root:p@ss:w0rd@192.168.1.212:554/profile1 -y") == \
+        "-i rtsp://***@192.168.1.212:554/profile1 -y"
+    assert masquer("rtsp://192.168.1.212/profile1") == "rtsp://192.168.1.212/profile1"
