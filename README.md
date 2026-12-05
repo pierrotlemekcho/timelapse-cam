@@ -125,10 +125,11 @@ sudo systemctl start timelapse-nuit             # lancer le traitement de nuit t
 ## Développement et tests
 
 ```bash
-.venv/bin/pip install -e '.[dev]'    # ajoute pytest dans le venv
+.venv/bin/pip install -e '.[dev]'    # ajoute pytest et ruff dans le venv
 .venv/bin/pytest                     # tous les tests
 .venv/bin/pytest -m "not ffmpeg"     # seulement les tests rapides, sans ffmpeg
 .venv/bin/pytest -v tests/test_cleanup.py   # un fichier, en détail
+.venv/bin/ruff check .               # relecture automatique du code
 ```
 
 Le guide `docs/APPRENDRE.md` explique les choix techniques et l'organisation des tests.
