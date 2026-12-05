@@ -43,7 +43,7 @@ Espace disque estimé (photos 1080p d'environ 700 Ko, réglages par défaut) : ~
 
 ```bash
 sudo apt update
-sudo apt install -y ffmpeg git
+sudo apt install -y ffmpeg git python3-venv
 ```
 
 ### 2. Disque USB monté au démarrage
@@ -74,10 +74,15 @@ sudo mkdir -p /media/disk2t/timelapse && sudo chown pi:pi /media/disk2t/timelaps
 cd ~
 git clone https://github.com/pierrotlemekcho/timelapse-cam.git
 cd timelapse-cam
+python3 -m venv .venv                # environnement Python propre au projet
+.venv/bin/pip install -e .           # installe le projet et la commande .venv/bin/timelapse
 cp config.example.ini config.ini
-chmod 600 config.ini        # contient le mot de passe de la caméra
+chmod 600 config.ini                 # contient le mot de passe de la caméra
 nano config.ini
 ```
+
+Pour ne pas taper `.venv/bin/` à chaque fois : `source .venv/bin/activate`
+(et `deactivate` pour en sortir). Les commandes ci-dessous supposent le venv activé.
 
 ### 4. Clé SSH vers le serveur web (pour `mode = scp`)
 
@@ -90,9 +95,9 @@ ssh pierre@192.168.1.99 true     # doit répondre sans demander de mot de passe
 ### 5. Essais à la main
 
 ```bash
-python3 -m timelapse capture-test   # une photo : vérifier qu'elle est bonne
-python3 -m timelapse publier        # envoie la dernière photo sur le site
-python3 -m timelapse etat           # résumé : disque, dernière photo, vidéos
+timelapse capture-test   # une photo : vérifier qu'elle est bonne
+timelapse publier        # envoie la dernière photo sur le site
+timelapse etat           # résumé : disque, dernière photo, vidéos
 ```
 
 ### 6. Services systemd
@@ -109,13 +114,24 @@ sudo systemctl enable --now timelapse-capture.service timelapse-publier.timer ti
 ## Au quotidien
 
 ```bash
-python3 -m timelapse etat                       # tout va bien ?
+timelapse etat                       # tout va bien ?
 journalctl -u timelapse-capture -f              # capture en direct
 journalctl -u timelapse-nuit --since yesterday  # compte rendu de la nuit
 systemctl list-timers 'timelapse*'              # prochains passages
-python3 -m timelapse video-jour 2026-12-03      # refaire la vidéo d'un jour
+timelapse video-jour 2026-12-03      # refaire la vidéo d'un jour
 sudo systemctl start timelapse-nuit             # lancer le traitement de nuit tout de suite
 ```
+
+## Développement et tests
+
+```bash
+.venv/bin/pip install -e '.[dev]'    # ajoute pytest dans le venv
+.venv/bin/pytest                     # tous les tests
+.venv/bin/pytest -m "not ffmpeg"     # seulement les tests rapides, sans ffmpeg
+.venv/bin/pytest -v tests/test_cleanup.py   # un fichier, en détail
+```
+
+Le guide `docs/APPRENDRE.md` explique les choix techniques et l'organisation des tests.
 
 ## Page web
 

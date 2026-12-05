@@ -1,0 +1,32 @@
+# Description du projet pour les outils Python (pip, pytest…).
+# Grâce à ce fichier, `pip install -e .` installe le projet dans le venv
+# et crée la commande `timelapse`.
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "timelapse-cam"
+version = "1.0.0"
+description = "Timelapse d'une caméra IP : capture, vidéos jour/semaine/année, publication web"
+readme = "README.md"
+requires-python = ">=3.9"
+# Aucune dépendance Python pour faire tourner le programme : bibliothèque standard + ffmpeg.
+dependencies = []
+
+[project.optional-dependencies]
+# Outils pour développer : `pip install -e '.[dev]'`
+dev = ["pytest>=7"]
+
+[project.scripts]
+# Crée la commande `timelapse` qui appelle main() de timelapse/__main__.py
+timelapse = "timelapse.__main__:main"
+
+[tool.setuptools]
+packages = ["timelapse"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Marqueur pour les tests qui ont besoin de ffmpeg (plus lents)
+markers = ["ffmpeg: test qui appelle le vrai ffmpeg"]

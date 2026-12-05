@@ -6,7 +6,7 @@ Wants=network-online.target
 [Service]
 User=pi
 WorkingDirectory=/home/pi/timelapse-cam
-ExecStart=/usr/bin/python3 -m timelapse capture
+ExecStart=/home/pi/timelapse-cam/.venv/bin/timelapse capture
 Restart=always
 RestartSec=30
 Nice=5
