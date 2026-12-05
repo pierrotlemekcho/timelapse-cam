@@ -1,0 +1,9 @@
+[Unit]
+Description=Timelapse webcam - envoi de la dernière photo sur le site
+
+[Service]
+Type=oneshot
+User=pi
+WorkingDirectory=/home/pi/timelapse-cam
+ExecStart=/usr/bin/python3 -m timelapse publier
+Nice=10

@@ -1,0 +1,4 @@
+# contient le mot de passe de la caméra
+config.ini
+__pycache__/
+*.pyc

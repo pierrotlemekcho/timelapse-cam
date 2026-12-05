@@ -1,0 +1,10 @@
+[Unit]
+Description=Timelapse webcam - traitement de nuit à 0h30
+
+[Timer]
+OnCalendar=*-*-* 00:30:00
+# Si le Pi était éteint à 0h30, le traitement est lancé au démarrage suivant
+Persistent=true
+
+[Install]
+WantedBy=timers.target

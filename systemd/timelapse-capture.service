@@ -1,0 +1,15 @@
+[Unit]
+Description=Timelapse webcam - capture en continu
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/timelapse-cam
+ExecStart=/usr/bin/python3 -m timelapse capture
+Restart=always
+RestartSec=30
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

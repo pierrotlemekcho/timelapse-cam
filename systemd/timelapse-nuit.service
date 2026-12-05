@@ -1,0 +1,12 @@
+[Unit]
+Description=Timelapse webcam - vidéos jour/semaine/année, envoi et nettoyage
+
+[Service]
+Type=oneshot
+User=pi
+WorkingDirectory=/home/pi/timelapse-cam
+ExecStart=/usr/bin/python3 -m timelapse nuit
+# Priorité basse : la station météo (WeeWX) garde la main
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=4h
