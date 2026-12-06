@@ -118,8 +118,8 @@ par `ssh-copy-id`.
 
 ```bash
 sudo -u timelapse ssh-keygen -t ed25519 -N "" -f /var/lib/timelapse/.ssh/id_ed25519
-sudo -u timelapse ssh-copy-id -i /var/lib/timelapse/.ssh/id_ed25519.pub pierre@192.168.1.99
-sudo -u timelapse ssh pierre@192.168.1.99 true   # doit répondre sans rien demander
+sudo -u timelapse ssh-copy-id -i /var/lib/timelapse/.ssh/id_ed25519.pub utilisateur@serveur-web
+sudo -u timelapse ssh utilisateur@serveur-web true   # doit répondre sans rien demander
 ```
 
 ### 6. Essais à la main
