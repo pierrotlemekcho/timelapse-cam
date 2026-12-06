@@ -42,7 +42,7 @@ deactivate                        # en ressort
 ```
 
 On peut aussi s'en servir sans l'activer : `.venv/bin/python`, `.venv/bin/pytest`.
-C'est ce que font les services systemd (`ExecStart=/home/pi/timelapse-cam/.venv/bin/timelapse`).
+C'est ce que font les services systemd (`ExecStart=/opt/timelapse-cam/.venv/bin/timelapse`).
 Le dossier `.venv/` n'est pas versionné (`.gitignore`) : on le recrée sur chaque machine.
 
 **`pyproject.toml`** décrit le projet : son nom, la version de Python demandée, ses dépendances,
@@ -54,6 +54,11 @@ et la commande à créer. Avec ce fichier :
 - `[project.scripts]` crée la commande `timelapse`, qui appelle `main()`.
 - `pip install -e '.[dev]'` ajoute les outils de développement (pytest), qui ne servent pas
   à faire tourner le programme.
+
+**Piège sous Debian 11 (Bullseye)** : un venv tout neuf contient pip 20.3, qui refuse
+`pip install -e .` pour un projet décrit seulement par `pyproject.toml` (il réclame un `setup.py`).
+Il suffit de commencer par `.venv/bin/pip install --upgrade pip`. Les tests ont été lancés
+sous Python 3.9, la version de Bullseye.
 
 Ce projet n'a **aucune dépendance Python** : tout vient de la bibliothèque standard, plus le
 programme `ffmpeg`. Sur un Raspberry Pi, c'est appréciable : rien à compiler, rien qui casse
@@ -187,6 +192,24 @@ l'effacer.
 
 Un `.service` décrit **quoi** lancer, et un `.timer` dit **quand**. La capture est un service
 seul, qui tourne en permanence ; la publication et la nuit sont des paires service + timer.
+
+### Un utilisateur dédié et des droits au plus juste
+
+Le service ne tourne ni sous `pi` (qui peut tout faire avec `sudo`), ni sous `weewx` (qui
+possède les données de la station). Il tourne sous `timelapse`, un **compte de service** créé avec
+`adduser --system` : il n'a pas de mot de passe et on ne peut pas s'y connecter. C'est le
+**principe du moindre privilège** : chaque programme n'a que les droits dont il a besoin.
+Si le timelapse a un défaut, il ne peut abîmer que ses propres fichiers.
+
+| Quoi | Propriétaire | Droits | Pourquoi |
+|---|---|---|---|
+| `/opt/timelapse-cam/` (le code) | `pi` | lecture pour tous | `pi` fait `git pull` ; le service lit sans pouvoir modifier son propre code |
+| `config.ini` | `pi:timelapse` | `640` | `pi` modifie sans `sudo`, le service lit, personne d'autre ne voit le mot de passe |
+| `/media/disk2t/timelapse/` | `timelapse` | `755` | seul le service écrit les photos et les vidéos |
+| `/var/lib/timelapse/.ssh/` | `timelapse` | `700` | sa clé SSH vers le serveur web, à lui seul |
+
+Lire `640` : chaque chiffre vaut lecture (4) + écriture (2) + exécution (1), pour le
+propriétaire, puis le groupe, puis les autres. `6 = 4+2` (lire, écrire), `4` (lire), `0` (rien).
 
 ### logging plutôt que print
 

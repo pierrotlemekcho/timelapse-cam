@@ -4,9 +4,10 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-User=pi
-WorkingDirectory=/home/pi/timelapse-cam
-ExecStart=/home/pi/timelapse-cam/.venv/bin/timelapse capture
+User=timelapse
+Group=timelapse
+WorkingDirectory=/opt/timelapse-cam
+ExecStart=/opt/timelapse-cam/.venv/bin/timelapse capture
 Restart=always
 RestartSec=30
 Nice=5

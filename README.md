@@ -44,66 +44,93 @@ Espace disque estimé (photos 1080p d'environ 700 Ko, réglages par défaut) : ~
 ```bash
 sudo apt update
 sudo apt install -y ffmpeg git python3-venv
+vcgencmd get_throttled    # doit afficher 0x0 : pas de chute de tension (disque USB : hub alimenté)
 ```
 
 ### 2. Disque USB monté au démarrage
 
-Brancher le disque, repérer sa partition et son UUID :
+Brancher le disque, repérer sa partition (`lsblk -f`). S'il est en NTFS et vide, le formater
+en ext4 (**efface tout le disque**, vérifier le nom du périphérique avant) :
 
 ```bash
-lsblk -f
+sudo umount /dev/sda1 2>/dev/null
+sudo mkfs.ext4 -L disk2t -m 1 /dev/sda1      # -m 1 : 1 % réservé à root au lieu de 5 %
 ```
 
-Ajouter une ligne dans `/etc/fstab` (adapter l'UUID et le type, `ext4` conseillé) :
-
-```
-UUID=xxxx-xxxx  /media/disk2t  ext4  defaults,nofail,noatime  0  2
-```
-
-`nofail` : le Pi démarre même si le disque est absent (la capture attendra qu'il revienne).
+Montage automatique, identifié par l'UUID (qui ne change pas si l'ordre des disques change) :
 
 ```bash
+sudo cp /etc/fstab /etc/fstab.avant-disk2t
+UUID=$(sudo blkid -s UUID -o value /dev/sda1)
+echo "UUID=$UUID  /media/disk2t  ext4  defaults,nofail,noatime,x-systemd.device-timeout=10s  0  2" | sudo tee -a /etc/fstab
 sudo mkdir -p /media/disk2t
-sudo mount -a
-sudo mkdir -p /media/disk2t/timelapse && sudo chown pi:pi /media/disk2t/timelapse
+sudo systemctl daemon-reload && sudo mount -a
+findmnt /media/disk2t
 ```
 
-### 3. Le dépôt et la config
+- `nofail` : le Pi démarre même si le disque est absent (la capture attendra qu'il revienne) ;
+- `x-systemd.device-timeout=10s` : 10 s d'attente au démarrage au lieu de 90 ;
+- `noatime` : pas d'écriture de l'heure de lecture à chaque accès.
+
+### 3. Un utilisateur dédié
+
+Le programme tourne sous un compte de service `timelapse`, sans mot de passe et sans connexion
+possible : il ne peut toucher qu'à ses propres fichiers (principe du moindre privilège).
 
 ```bash
-cd ~
-git clone https://github.com/pierrotlemekcho/timelapse-cam.git
-cd timelapse-cam
-python3 -m venv .venv                # environnement Python propre au projet
-.venv/bin/pip install -e .           # installe le projet et la commande .venv/bin/timelapse
+sudo adduser --system --group --home /var/lib/timelapse timelapse
+sudo mkdir /media/disk2t/timelapse
+sudo chown timelapse:timelapse /media/disk2t/timelapse
+```
+
+### 4. Le dépôt, le venv et la config
+
+Le code va dans `/opt/timelapse-cam` (emplacement habituel des logiciels ajoutés à la main).
+Il appartient à `pi`, qui peut le mettre à jour avec `git pull` ; `timelapse` peut seulement le lire.
+
+```bash
+sudo mkdir /opt/timelapse-cam && sudo chown pi:pi /opt/timelapse-cam
+git clone https://github.com/pierrotlemekcho/timelapse-cam.git /opt/timelapse-cam
+cd /opt/timelapse-cam
+python3 -m venv .venv
+.venv/bin/pip install --upgrade pip   # indispensable sous Debian 11 : pip 20.3 ne sait pas installer ce projet
+.venv/bin/pip install -e .            # installe le projet et la commande .venv/bin/timelapse
 cp config.example.ini config.ini
-chmod 600 config.ini                 # contient le mot de passe de la caméra
+sudo chown pi:timelapse config.ini
+chmod 640 config.ini                  # pi : lire/écrire ; timelapse : lire ; les autres : rien
 nano config.ini
 ```
 
-Pour ne pas taper `.venv/bin/` à chaque fois : `source .venv/bin/activate`
-(et `deactivate` pour en sortir). Les commandes ci-dessous supposent le venv activé.
+`config.ini` contient le mot de passe de la caméra : `pi` peut le modifier sans `sudo`,
+le service `timelapse` peut le lire, personne d'autre.
 
-### 4. Clé SSH vers le serveur web (pour `mode = scp`)
-
-```bash
-ssh-keygen -t ed25519            # si le Pi n'a pas encore de clé (Entrée partout)
-ssh-copy-id pierre@192.168.1.99
-ssh pierre@192.168.1.99 true     # doit répondre sans demander de mot de passe
-```
-
-### 5. Essais à la main
+Les commandes suivantes s'exécutent **sous l'utilisateur `timelapse`**, comme le fera le service.
+Pour ne pas tout retaper, ajouter dans `~/.bashrc` de `pi` :
 
 ```bash
-timelapse capture-test   # une photo : vérifier qu'elle est bonne
-timelapse publier        # envoie la dernière photo sur le site
-timelapse etat           # résumé : disque, dernière photo, vidéos
+alias tl='sudo -u timelapse /opt/timelapse-cam/.venv/bin/timelapse'
 ```
 
-### 6. Services systemd
+### 5. Clé SSH vers le serveur web (pour `mode = scp`)
 
-Les fichiers de `systemd/` supposent l'utilisateur `pi` et le dépôt dans `/home/pi/timelapse-cam` :
-les adapter si besoin.
+Une clé propre à l'utilisateur `timelapse`. Le mot de passe du serveur n'est demandé qu'une fois,
+par `ssh-copy-id`.
+
+```bash
+sudo -u timelapse ssh-keygen -t ed25519 -N "" -f /var/lib/timelapse/.ssh/id_ed25519
+sudo -u timelapse ssh-copy-id -i /var/lib/timelapse/.ssh/id_ed25519.pub pierre@192.168.1.99
+sudo -u timelapse ssh pierre@192.168.1.99 true   # doit répondre sans rien demander
+```
+
+### 6. Essais à la main
+
+```bash
+tl capture-test   # une photo : vérifier qu'elle est bonne
+tl publier        # envoie la dernière photo sur le site
+tl etat           # résumé : disque, dernière photo, vidéos
+```
+
+### 7. Services systemd
 
 ```bash
 sudo cp systemd/timelapse-* /etc/systemd/system/
@@ -114,12 +141,18 @@ sudo systemctl enable --now timelapse-capture.service timelapse-publier.timer ti
 ## Au quotidien
 
 ```bash
-timelapse etat                       # tout va bien ?
+tl etat                                         # tout va bien ?
 journalctl -u timelapse-capture -f              # capture en direct
 journalctl -u timelapse-nuit --since yesterday  # compte rendu de la nuit
 systemctl list-timers 'timelapse*'              # prochains passages
-timelapse video-jour 2026-12-03      # refaire la vidéo d'un jour
+tl video-jour 2026-12-03                        # refaire la vidéo d'un jour
 sudo systemctl start timelapse-nuit             # lancer le traitement de nuit tout de suite
+```
+
+Mise à jour du programme :
+
+```bash
+cd /opt/timelapse-cam && git pull && sudo systemctl restart timelapse-capture
 ```
 
 ## Développement et tests
