@@ -12,6 +12,7 @@ version = "1.0.0"
 description = "Timelapse d'une caméra IP : capture, vidéos jour/semaine/année, publication web"
 readme = "README.md"
 requires-python = ">=3.9"
+license = { text = "MIT" }
 # Aucune dépendance Python pour faire tourner le programme : bibliothèque standard + ffmpeg.
 dependencies = []
 

@@ -178,3 +178,8 @@ du site : MP4 seulement, heure réelle de la dernière photo, vidéos de l'anné
   110 Mo pour une vidéo du jour de 2 min 30. Baisser si le site doit être léger.
 - **Encodeur** : `h264_v4l2m2m` sur Pi 4 ; `libx264` partout ailleurs.
 - **Images de nuit** : régler la caméra elle-même (mode nuit, LED infrarouges éteintes pour voir le ciel).
+
+## Licence
+
+MIT : libre d'utiliser, copier, modifier et redistribuer ce code, y compris dans un
+autre projet, à condition de garder la mention du fichier `LICENSE`. Voir `LICENSE`.
