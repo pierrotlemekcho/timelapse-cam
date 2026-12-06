@@ -169,8 +169,9 @@ Le guide `docs/APPRENDRE.md` explique les choix techniques et l'organisation des
 
 ## Page web
 
-`web/extrait_webcam_caluire.php` est le bloc à reprendre dans la page `webcam_caluire.php`
-du site : MP4 seulement, heure réelle de la dernière photo, vidéos de l'année.
+`web/exemple_page_webcam.php` est un exemple de page qui affiche la dernière photo et les
+vidéos publiées (MP4, heure réelle de la dernière photo, vidéos de l'année). À recopier dans
+une page de son site, en adaptant le chemin vers le dossier des fichiers publiés.
 
 ## Réglages utiles
 

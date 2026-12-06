@@ -1,7 +1,7 @@
 <?php
-// Extrait à reprendre dans webcam_caluire.php (remplace les blocs webcam existants).
-// Changements : plus d'AVI ni de WebM (MP4 seulement), heure réelle de la photo affichée,
-// vidéos de l'année ajoutées, "?v=" pour que le navigateur ne garde pas une vieille version en cache.
+// Exemple de page web (PHP) qui affiche la dernière photo et les vidéos publiées par timelapse-cam.
+// À recopier dans la page de son site, en adaptant le chemin $dir vers le dossier des fichiers publiés.
+// Fonctions : heure réelle de la photo affichée, "?v=" pour que le navigateur ne garde pas une vieille version en cache.
 $dir = __DIR__ . '/../video/';
 function v($f) { global $dir; return is_file($dir.$f) ? filemtime($dir.$f) : 0; }
 function quand($f) { return v($f) ? date('d/m/Y à H:i', v($f)) : 'indisponible'; }
